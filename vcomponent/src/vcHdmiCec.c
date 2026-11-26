@@ -779,14 +779,8 @@ HDMI_CEC_STATUS HdmiCecOpen(int* handle)
     //TODO Auto Allocate Logical addresses
   }
   PrintStatus(cec);
-
-  VC_LOG("HdmiCecOpen: emulated_device=%s", emulated_device);
-  VC_LOG("HdmiCecOpen: num_ports=%d", cec->num_ports);
-  VC_LOG("HdmiCecOpen: num_devices=%d", cec->num_devices);
-  VC_LOG("HdmiCecOpen: cec=%p", cec); 
-
-  *handle = (intptr_t) cec;
-  VC_LOG("HdmiCecOpen: handle=%d", *handle);
+  /* Use a non-zero logical handle */
+  *handle = 1;
   gvcHdmiCec->cec_hal = cec;
   cec->state = HAL_STATE_READY;
 
