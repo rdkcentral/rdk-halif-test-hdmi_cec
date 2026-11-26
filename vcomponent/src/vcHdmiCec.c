@@ -780,7 +780,13 @@ HDMI_CEC_STATUS HdmiCecOpen(int* handle)
   }
   PrintStatus(cec);
 
+  VC_LOG("HdmiCecOpen: emulated_device=%s", emulated_device);
+  VC_LOG("HdmiCecOpen: num_ports=%d", cec->num_ports);
+  VC_LOG("HdmiCecOpen: num_devices=%d", cec->num_devices);
+  VC_LOG("HdmiCecOpen: cec=%p", cec); 
+
   *handle = (intptr_t) cec;
+  VC_LOG("HdmiCecOpen: handle=%d", *handle);
   gvcHdmiCec->cec_hal = cec;
   cec->state = HAL_STATE_READY;
 

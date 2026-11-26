@@ -59,17 +59,42 @@ class hdmiCECClass():
         self.testSuite = testSuite
         cecResponseFile = "cec_responses.yml"
 
-        # Prepare the profile file on the target workspace
-        self.moduleConfigProfile = ConfigRead( moduleConfigProfileFile , self.moduleName)
-        profileOnTarget = os.path.join(targetWorkspace, os.path.basename(moduleConfigProfileFile))
-        cecResponseFileOnTarget = os.path.join(targetWorkspace, cecResponseFile)
-        self.testConfig    = ConfigRead(self.testConfigFile, self.moduleName)
-        self.testConfig.test.execute = os.path.join(targetWorkspace, self.testConfig.test.execute) + f" -p {profileOnTarget}" + f" -p {cecResponseFileOnTarget}"
+        # Parse the component profile for local type/device data. Unified
+        # mode passes a separate unified profile bundle to run_hal_test.sh.
+        self.moduleConfigProfile = ConfigRead(moduleConfigProfileFile, self.moduleName)
+        self.testConfig = ConfigRead(self.testConfigFile, self.moduleName)
+
+        normalized_workspace = str(targetWorkspace).replace("\\", "/").rstrip("/")
+        unified_mode = normalized_workspace.endswith("/VTS/bin")
+
+        if unified_mode:
+            profile_type = "source"
+            profile_type_field = self.moduleConfigProfile.fields.get("type")
+            if profile_type_field:
+                profile_type = str(profile_type_field).lower()
+
+            unified_profile = os.path.join(
+                normalized_workspace,
+                "profiles",
+                profile_type,
+                f"unified_{profile_type}_hal_profile.yaml",
+            ).replace("\\", "/")
+
+            self.testConfig.test.execute = os.path.join(
+                normalized_workspace,
+                "run_hal_test.sh",
+            ).replace("\\", "/")
+            self.testConfig.test.execute += f" -p {unified_profile}"
+        else:
+            profileOnTarget = os.path.join(targetWorkspace, os.path.basename(moduleConfigProfileFile))
+            cecResponseFileOnTarget = os.path.join(targetWorkspace, cecResponseFile)
+            self.testConfig.test.execute = os.path.join(targetWorkspace, self.testConfig.test.execute) + f" -p {profileOnTarget}" + f" -p {cecResponseFileOnTarget}"
         self.utMenu        = UTSuiteNavigatorClass(self.testConfig, None, session)
         self.testSession   = session
         self.utils         = utBaseUtils()
 
-        if copyArtifacts:
+        if copyArtifacts and not unified_mode:
+            # Copy standalone component artifacts only.
             # Copy required artifacts to the target workspace
             for artifact in self.testConfig.test.artifacts:
                 filesPath = os.path.join(dir_path, artifact)
@@ -339,7 +364,12 @@ class hdmiCECClass():
         Returns:
             None
         """
-        self.utMenu.stop()
+        ut_menu = getattr(self, "utMenu", None)
+        if ut_menu is not None:
+            try:
+                ut_menu.stop()
+            except Exception:
+                pass
 
 # Test and example usage code
 if __name__ == '__main__':
