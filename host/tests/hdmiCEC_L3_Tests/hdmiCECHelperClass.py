@@ -67,37 +67,18 @@ class hdmiCECHelperClass(utHelperClass):
 
          # Create user response Class
         self.testUserResponse = utUserResponse()
+        self.is_unified = os.getenv("VTS_EXEC_MODE") == "UNIFIED"
 
         # Get path to device profile file
-        # Resolve the component profile locally. The unified profile bundle is
-        # passed only to run_hal_test.sh and must not be parsed by ConfigRead.
-        profile_type = self.cpe.get("profile_type", "source")
-        profile_name = f"{profile_type}_hdmiCEC.yml"
-        component_root = os.path.abspath(os.path.join(dir_path, "../../../"))
-        unified_repo_root = os.path.abspath(os.path.join(component_root, "../../"))
-
-        profile_candidates = [
-            os.path.join(component_root, "profiles", profile_type, profile_name),
-            os.path.join(unified_repo_root, "build/bin/profiles", profile_type, profile_name),
-        ]
-
-        self.moduleConfigProfileFile = next(
-            (candidate for candidate in profile_candidates if os.path.isfile(candidate)),
-            None,
-        )
-        if not self.moduleConfigProfileFile:
-            raise FileNotFoundError(
-                "HDMICEC component profile not found. Tried: "
-                + ", ".join(profile_candidates)
-            )
-
-        target_root = str(self.cpe.get("target_directory", "/opt/")).replace("\\", "/").rstrip("/")
-        if target_root.endswith("/VTS/bin"):
-            self.targetWorkspace = target_root
-        elif target_root.endswith("/VTS"):
-            self.targetWorkspace = os.path.join(target_root, "bin").replace("\\", "/")
+        if not self.is_unified:
+            self.moduleConfigProfileFile = os.path.join(dir_path, deviceTestSetup.get("profile"))
+            self.targetWorkspace = self.cpe.get("target_directory")
+            self.targetWorkspace = os.path.join(self.targetWorkspace, self.moduleName)
         else:
-            self.targetWorkspace = os.path.join(target_root, "VTS", "bin").replace("\\", "/")
+            self.profile_type = self.cpe.get("profile_type")
+            self.moduleConfigProfileFile = os.path.join(dir_path, "../../", deviceTestSetup.get("profile")).replace("{profile_type}", self.profile_type)
+            self.targetWorkspace = self.cpe.get("target_directory")
+            self.targetWorkspace = os.path.join(self.targetWorkspace, self._moduleName)
 
         self.testCECCommands = os.path.join(dir_path, "hdmiCECTestCommands.yml")
         hdmicec = ConfigRead(self.testCECCommands, self.moduleName)
