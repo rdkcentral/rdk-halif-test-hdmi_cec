@@ -779,8 +779,8 @@ HDMI_CEC_STATUS HdmiCecOpen(int* handle)
     //TODO Auto Allocate Logical addresses
   }
   PrintStatus(cec);
-  /* Use a non-zero logical handle */
-  *handle = 1;
+
+  *handle = (intptr_t) cec;
   gvcHdmiCec->cec_hal = cec;
   cec->state = HAL_STATE_READY;
 
