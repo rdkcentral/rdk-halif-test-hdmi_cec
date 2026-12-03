@@ -55,7 +55,8 @@ class hdmiCECClass():
             None
         """
         self.moduleName = "hdmicec"
-        self.testConfigFile = os.path.join(dir_path, "hdmiCEC_testConfig.yml")
+        self.is_unified = os.getenv("VTS_EXEC_MODE") == "UNIFIED"
+
         self.testSuite = testSuite
         cecResponseFile = "cec_responses.yml"
 
@@ -63,8 +64,16 @@ class hdmiCECClass():
         self.moduleConfigProfile = ConfigRead( moduleConfigProfileFile , self.moduleName)
         profileOnTarget = os.path.join(targetWorkspace, os.path.basename(moduleConfigProfileFile))
         cecResponseFileOnTarget = os.path.join(targetWorkspace, cecResponseFile)
-        self.testConfig    = ConfigRead(self.testConfigFile, self.moduleName)
-        self.testConfig.test.execute = os.path.join(targetWorkspace, self.testConfig.test.execute) + f" -p {profileOnTarget}" + f" -p {cecResponseFileOnTarget}"
+        if not self.is_unified:
+            self.testConfigFile = os.path.join(dir_path, "hdmiCEC_testConfig.yml")
+            self.testConfig    = ConfigRead(self.testConfigFile, self.moduleName)
+            self.testConfig.test.execute = os.path.join(targetWorkspace, self.testConfig.test.execute) + f" -p {profileOnTarget}" + f" -p {cecResponseFileOnTarget}"
+        else:
+            self.testConfigFile = os.path.join(dir_path, "../../../../../", "host/tests/TestCases/vts_l3_test_setup.yaml")
+            self.testConfig    = ConfigRead(self.testConfigFile, "L3Tests")
+            cecResponseFileonHost = os.path.join(dir_path, "../../../assets/cec_responses/", cecResponseFile)
+            self.testConfig.test.execute = os.path.join(targetWorkspace, self.testConfig.test.execute) + f" -p {cecResponseFileOnTarget}" + f" -p {profileOnTarget}"
+
         self.utMenu        = UTSuiteNavigatorClass(self.testConfig, None, session)
         self.testSession   = session
         self.utils         = utBaseUtils()
@@ -72,11 +81,18 @@ class hdmiCECClass():
         if copyArtifacts:
             # Copy required artifacts to the target workspace
             for artifact in self.testConfig.test.artifacts:
-                filesPath = os.path.join(dir_path, artifact)
+                if self.is_unified:
+                    filesPath = os.path.join(dir_path, "../../", artifact)
+                else:
+                    filesPath = os.path.join(dir_path, artifact)
                 self.utils.rsync(self.testSession, filesPath, targetWorkspace)
 
             # Copy the profile configuration to the target workspace
             self.utils.scpCopy(self.testSession, moduleConfigProfileFile, targetWorkspace)
+
+            # Copy the CEC response file to the target workspace on unified setup
+            if self.is_unified:
+                self.utils.scpCopy(self.testSession, cecResponseFileonHost, targetWorkspace)
 
         # Start the user interface menu
         self.utMenu.start()
