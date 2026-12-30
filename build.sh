@@ -31,7 +31,7 @@ NC="\e[39m"
 UT_PROJECT_MAJOR_VERSION="5."
 
 # Clone the Unit Test Requirements
-TEST_REPO=git@github.com:rdkcentral/ut-core.git
+TEST_REPO=https://github.com/rdkcentral/ut-core.git
 
 # This function checks the latest version of UT core and recommends an upgrade if reuqired
 function check_next_revision()
